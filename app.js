@@ -958,6 +958,41 @@
     }).join('');
   }
 
+  function renderFarm() {
+    var intro = $('#farmIntro');
+    if (intro && window.WF_FARM) intro.textContent = window.WF_FARM.intro || '';
+
+    var mine = $('#farmMine');
+    if (mine) {
+      var list = state.weapons.filter(function (w) { return w.status === '在造' || w.status === '想要'; });
+      mine.innerHTML = list.slice(0, 30).map(function (w) {
+        return '<span class="farm-chip"><b>' + esc(w.name) + '</b> · ' + esc(w.status) + '</span>';
+      }).join('') + (list.length > 30 ? '<span class="farm-chip">…等 ' + list.length + ' 条</span>' : '');
+    }
+
+    var box = $('#farmList');
+    if (!box || !window.WF_FARM) return;
+    var idx = 0;
+    box.innerHTML = window.WF_FARM.groups.map(function (g) {
+      var items = g.items.map(function (it) {
+        idx++;
+        return '<div class="farm-item">' +
+          '<div class="farm-rank">' + idx + '</div>' +
+          '<div class="farm-main">' +
+          '<div class="farm-title">' + esc(it.name) +
+          ' <span class="badge">' + esc(it.type) + '</span>' +
+          (it.mr ? ' <span class="badge">MR' + it.mr + '</span>' : '') +
+          '</div>' +
+          '<div class="farm-sub">' + esc(it.where) + ' · ' + esc(it.mission) + '</div>' +
+          '<div class="farm-sub">材料：' + esc(it.mats) + ' · 建造 ' + esc(it.time) + '</div>' +
+          '</div>' +
+          '<button class="tiny-btn" type="button" data-add="' + esc(it.name) + '" data-cat="' + esc(it.type) + '" title="加入清单">' + icon('plus') + '</button>' +
+          '</div>';
+      }).join('');
+      return '<div class="farm-group"><h3>' + esc(g.title) + '</h3><p class="farm-note">' + esc(g.note) + '</p>' + items + '</div>';
+    }).join('');
+  }
+
   function renderSuggest() {
     var el = $('#suggest');
     if (!el) return;
@@ -1287,6 +1322,7 @@
     renderWeapons();
     renderMaterials();
     renderGoals();
+    renderFarm();
     renderSuggest();
   }
 
@@ -1496,6 +1532,23 @@
       var li = btn.closest('li[data-id]');
       state.goals = state.goals.filter(function (x) { return x.id !== li.dataset.id; });
       save(); renderGoals(); renderSuggest();
+    });
+
+    var farmBox = $('#farmList');
+    if (farmBox) farmBox.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-add]');
+      if (!btn) return;
+      var name = btn.getAttribute('data-add');
+      if (state.weapons.some(function (w) { return w.name === name; })) {
+        toast('清单里已经有「' + name + '」');
+        return;
+      }
+      state.weapons.unshift({
+        id: uid(), name: name, category: btn.getAttribute('data-cat') || '未分类',
+        mr: 0, status: '想要', note: '速成推荐', updatedAt: Date.now()
+      });
+      save(); renderWeapons(); renderStats(); renderSuggest(); renderFarm();
+      toast('已加入清单');
     });
 
     /* 设置 / 备份 */

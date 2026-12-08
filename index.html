@@ -46,6 +46,7 @@
   <button class="tab" data-tab="materials" type="button">材料</button>
   <button class="tab" data-tab="goals" type="button">计划</button>
   <button class="tab" data-tab="riven" type="button">紫卡</button>
+  <button class="tab" data-tab="farm" type="button">速成</button>
   <button class="tab" data-tab="settings" type="button">设置</button>
 </nav>
 
@@ -218,6 +219,19 @@
     </div>
   </section>
 
+  <!-- ================= 速成 ================= -->
+  <section class="panel" id="tab-farm">
+    <div class="card">
+      <h2>你还没水完的（来自你的清单）</h2>
+      <div id="farmMine" class="farm-mine"></div>
+    </div>
+    <div class="card">
+      <h2>速成顺序</h2>
+      <p class="hint" id="farmIntro"></p>
+      <div id="farmList"></div>
+    </div>
+  </section>
+
   <!-- ================= 设置 ================= -->
   <section class="panel" id="tab-settings">
     <div class="card">
@@ -303,6 +317,7 @@
 
 <script src="data/knowledge.js"></script>
 <script src="data/riven.js"></script>
+<script src="data/farm-guide.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
