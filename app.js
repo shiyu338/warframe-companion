@@ -1349,7 +1349,7 @@
     var cls = it.status === '已掌握' ? 'ok' : it.status === '已制造' ? 'build' : 'want';
     box.hidden = false;
     box.innerHTML = '<h3>' + esc(it.name) + ' <span class="badge ' + cls + '">' + it.status + '</span></h3>' +
-      '<div class="cat-detail-row">类型：<b>' + esc(it.type || '未分类') + '</b></div>' +
+      '<div class="cat-detail-row">类型：<b>' + esc(it.type || '未分类') + (it.sub ? ' · ' + esc(it.sub) : '') + '</b></div>' +
       (it.en ? '<div class="cat-detail-row">英文名：<b>' + esc(it.en) + '</b></div>' : '') +
       (it.where ? '<div class="cat-detail-row">获取：<b>' + esc(it.where) + (it.mission ? ' · ' + esc(it.mission) : '') + '</b></div>' : '') +
       (it.mats ? '<div class="cat-detail-row">材料：<b>' + esc(it.mats) + '</b></div>' : '') +
