@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0f14" />
+<meta name="description" content="星际战甲陪玩助手：边打边问，记录水过的武器和材料库存。" />
+<title>星际战甲 · 陪玩助手</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">◈</span>
+    <div class="brand-text">
+      <h1>星际战甲 · 陪玩助手</h1>
+      <p class="sub" id="headerStats">MR4 · 国服 · 已水 0 把</p>
+    </div>
+  </div>
+  <button class="icon-btn" id="btnQuickSync" type="button" title="云同步：拉取/上传">☁</button>
+  <button class="icon-btn" id="btnSummary" type="button">进度</button>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-tab="chat" type="button">聊天</button>
+  <button class="tab" data-tab="weapons" type="button">武器</button>
+  <button class="tab" data-tab="materials" type="button">材料</button>
+  <button class="tab" data-tab="goals" type="button">计划</button>
+  <button class="tab" data-tab="riven" type="button">紫卡</button>
+  <button class="tab" data-tab="settings" type="button">设置</button>
+</nav>
+
+<main>
+
+  <!-- ================= 聊天 ================= -->
+  <section class="panel active" id="tab-chat">
+    <div class="chat-log" id="chatLog"></div>
+
+    <div class="chips" id="chips">
+      <button class="chip" type="button">电池去哪刷</button>
+      <button class="chip" type="button">神经元去哪刷</button>
+      <button class="chip" type="button">圣装鹦鹉螺能交易吗</button>
+      <button class="chip" type="button">我还差哪些材料</button>
+      <button class="chip" type="button">四段怎么水经验</button>
+      <button class="chip" type="button">钢铁之路怎么开</button>
+    </div>
+
+    <form class="composer" id="chatForm">
+      <div class="img-preview" id="imgPreview" hidden>
+        <img id="imgPreviewImg" alt="待发送截图" />
+        <button type="button" class="mini-btn" id="btnOcr" title="本地识别图片文字（不用 API Key）">识别文字</button>
+        <button type="button" class="tiny-btn danger" id="btnImgClear" title="移除">✕</button>
+      </div>
+      <textarea id="chatInput" rows="1" placeholder="打游戏时随手问；也可以把截图拖进来 / 粘贴进来"></textarea>
+      <div class="composer-actions">
+        <div class="composer-left">
+          <button type="button" class="icon-btn small" id="btnImage" title="添加截图">🖼 截图</button>
+          <input type="file" id="fileImage" accept="image/*" hidden />
+          <label class="mode-switch" title="开启后用「设置」里配置的 AI 接口，否则用内置知识库">
+            <input type="checkbox" id="aiToggle" />
+            <span>AI</span>
+          </label>
+        </div>
+        <button type="submit" class="send-btn" id="sendBtn">发送</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ================= 武器 ================= -->
+  <section class="panel" id="tab-weapons">
+    <div class="card">
+      <h2>记录一把武器 / 战甲 / 守护</h2>
+      <form id="weaponForm" class="grid-form">
+        <input name="name" placeholder="名字，如 圣装布莱顿" required maxlength="40" />
+        <select name="category">
+          <option>主武器</option>
+          <option>副武器</option>
+          <option>近战</option>
+          <option>战甲</option>
+          <option>守护</option>
+          <option>守护武器</option>
+        </select>
+        <input name="mr" type="number" min="0" max="40" placeholder="需段位" />
+        <select name="status">
+          <option>想要</option>
+          <option>在造</option>
+          <option>已水</option>
+          <option>已卖</option>
+        </select>
+        <input name="note" placeholder="备注：配卡 / 来源 / 为什么留" maxlength="60" />
+        <button type="submit">添加</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>我的武器</h2>
+        <div class="head-actions">
+          <button class="mini-btn" id="btnImportShot" type="button">从截图导入</button>
+          <input type="file" id="fileImportShot" accept="image/*" hidden />
+          <div class="seg" id="weaponFilters">
+          <button class="seg-btn active" data-filter="all" type="button">全部</button>
+          <button class="seg-btn" data-filter="想要" type="button">想要</button>
+          <button class="seg-btn" data-filter="在造" type="button">在造</button>
+          <button class="seg-btn" data-filter="已水" type="button">已水</button>
+          <button class="seg-btn" data-filter="已卖" type="button">已卖</button>
+        </div>
+      </div>
+      <ul class="list" id="weaponList"></ul>
+    </div>
+  </section>
+
+  <!-- ================= 材料 ================= -->
+  <section class="panel" id="tab-materials">
+    <div class="card">
+      <h2>记录材料库存</h2>
+      <form id="materialForm" class="grid-form">
+        <input name="name" placeholder="材料名，如 奥罗金电池" required maxlength="30" />
+        <input name="qty" type="number" min="0" step="1" placeholder="数量" required />
+        <input name="low" type="number" min="0" step="1" placeholder="警戒线（低于它提醒）" />
+        <button type="submit">保存</button>
+      </form>
+      <p class="hint">同名材料会覆盖数量。数量会随时间自己过时，建议每次刷完更新一下。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>库存</h2>
+        <button class="mini-btn" id="btnLowOnly" type="button">只看缺的</button>
+      </div>
+      <ul class="list" id="materialList"></ul>
+    </div>
+  </section>
+
+  <!-- ================= 计划 ================= -->
+  <section class="panel" id="tab-goals">
+    <div class="card">
+      <h2>阶段目标</h2>
+      <form id="goalForm" class="grid-form two">
+        <input name="text" placeholder="例如：清完谷神星节点 / 做出 Nekros" required maxlength="60" />
+        <button type="submit">添加</button>
+      </form>
+      <ul class="list" id="goalList"></ul>
+    </div>
+    <div class="card">
+      <h2>自动建议</h2>
+      <div id="suggest" class="suggest"></div>
+    </div>
+  </section>
+
+  <!-- ================= 紫卡 ================= -->
+  <section class="panel" id="tab-riven">
+    <div class="card">
+      <h2>词条范围速查</h2>
+      <div class="grid-form two">
+        <label class="field">武器类型
+          <select id="rvCat"></select>
+        </label>
+        <label class="field">倾向（Disposition）
+          <span class="disp-fixed" id="rvDispVal">1.20</span>
+        </label>
+      </div>
+      <p class="hint">2026 年 10 月改版后，裂罅倾向系统已移除：<b>所有武器统一按 1.2 倾向计算</b>，不用再查武器倾向。</p>
+      <label class="field">词条
+        <select id="rvTag"></select>
+      </label>
+      <div id="rvRange" class="range-box"></div>
+      <div class="btn-row">
+        <button class="mini-btn" id="rvAllToggle" type="button">展开全部词条范围</button>
+      </div>
+      <div id="rvAllTable" class="rv-table-wrap" hidden></div>
+    </div>
+
+    <div class="card">
+      <h2>紫卡评分</h2>
+      <div class="grid-form two">
+        <label class="field">流派
+          <select id="rvProfile">
+            <option value="crit">暴击流</option>
+            <option value="status">触发流</option>
+            <option value="hybrid">混合流</option>
+          </select>
+        </label>
+        <label class="field">场景
+          <select id="rvScene">
+            <option value="clear">日常清图</option>
+            <option value="boss">攻坚 BOSS</option>
+            <option value="endless">钢铁持久</option>
+          </select>
+        </label>
+      </div>
+      <p class="hint">按游戏里显示的数值填（例如 +140.6% 就填 140.6；负词条填负数，如 -30）。范围会按上面的倾向和词条条数自动判断。</p>
+      <div id="rvStats" class="rv-stats"></div>
+      <div class="btn-row">
+        <button class="mini-btn" id="rvAddStat" type="button">+ 加一条词条</button>
+        <button class="mini-btn primary" id="rvScore" type="button">评分并推荐配卡</button>
+      </div>
+      <div id="rvResult" class="rv-result"></div>
+    </div>
+  </section>
+
+  <!-- ================= 设置 ================= -->
+  <section class="panel" id="tab-settings">
+    <div class="card">
+      <h2>个人资料</h2>
+      <div class="grid-form two">
+        <label class="field">段位
+          <input id="setMr" type="number" min="0" max="40" />
+        </label>
+        <label class="field">服务器
+          <select id="setServer">
+            <option>国服</option>
+            <option>国际服</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>AI 接口（可选）</h2>
+      <p class="hint">关掉聊天里的「AI」开关就用内置知识库，不需要 Key。要接大模型就填下面三项，Key 只存在你本机浏览器里。</p>
+      <div class="stack">
+        <label class="field">API Base
+          <input id="setApiBase" placeholder="https://api.deepseek.com/v1" />
+        </label>
+        <label class="field">API Key
+          <input id="setApiKey" type="password" placeholder="sk-..." autocomplete="off" />
+        </label>
+        <label class="field">模型
+          <input id="setModel" placeholder="deepseek-chat" />
+        </label>
+      </div>
+      <p class="hint">直连浏览器会暴露 Key 给该接口方，别把带 Key 的页面公开分享。公共仓库里不要提交 Key。</p>
+    </div>
+
+    <div class="card">
+      <h2>云同步（GitHub Gist）</h2>
+      <p class="hint">电脑和手机填同一个 Token，数据就存在你自己的私有 Gist 里，换设备也能看到。<b>Token 只保存在当前设备</b>，不会上传。<br>
+        生成：GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens，权限勾 <b>Gists: Read and write</b>。</p>
+      <div class="stack">
+        <label class="field">GitHub Token
+          <input id="setSyncToken" type="password" placeholder="github_pat_..." autocomplete="off" />
+        </label>
+        <label class="field">Gist ID（第一次留空，点「上传」会自动创建）
+          <input id="setGistId" placeholder="创建后自动填入" />
+        </label>
+        <label class="mode-switch">
+          <input type="checkbox" id="setSyncAuto" />
+          <span>自动同步（打开时拉取，改动后上传）</span>
+        </label>
+      </div>
+      <div class="btn-row">
+        <button class="mini-btn primary" id="btnSyncUp" type="button">上传到云端</button>
+        <button class="mini-btn" id="btnSyncDown" type="button">从云端拉取</button>
+        <button class="mini-btn danger" id="btnSyncOff" type="button">断开</button>
+      </div>
+      <p class="hint" id="syncStatus">未开启云同步</p>
+    </div>
+
+    <div class="card">
+      <h2>数据备份</h2>
+      <div class="btn-row">
+        <button class="mini-btn" id="btnExport" type="button">导出 JSON</button>
+        <button class="mini-btn" id="btnCopy" type="button">复制到剪贴板</button>
+        <button class="mini-btn" id="btnPasteImport" type="button">粘贴导入</button>
+        <label class="mini-btn file-btn">导入文件<input type="file" id="fileImport" accept="application/json" hidden /></label>
+        <button class="mini-btn danger" id="btnReset" type="button">清空全部</button>
+      </div>
+      <p class="hint">没有云同步时，数据只在本机浏览器（localStorage）。换设备可以「复制到剪贴板」→ 在另一台「粘贴导入」。</p>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script src="data/knowledge.js"></script>
+<script src="data/riven.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
