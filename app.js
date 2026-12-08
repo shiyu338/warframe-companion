@@ -1278,8 +1278,12 @@
         items.forEach(function (it) { (bySlot[it.slot] = bySlot[it.slot] || []).push(it); });
         (g.slots || Object.keys(bySlot)).forEach(function (slot) {
           var arr = bySlot[slot] || [];
-          if (!arr.length) return;
-          html += '<p class="farm-note" style="margin-top:10px">' + esc(slot) + '（' + arr.length + '）</p><div class="cat-grid">';
+          html += '<p class="farm-note" style="margin-top:10px">' + esc(slot) + '（' + arr.length + '）</p>';
+          if (!arr.length) {
+            html += '<p class="hint">待补</p>';
+            return;
+          }
+          html += '<div class="cat-grid">';
           arr.forEach(function (it) {
             html += '<div class="cat-card"><div class="cat-name">' + esc(it.name) + '</div>' +
               (it.en ? '<div class="cat-en">' + esc(it.en) + '</div>' : '') +
