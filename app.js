@@ -1004,9 +1004,24 @@
     }).join('');
   }
 
+  var farmHide = true;
+
+  function farmStatusOf(name, en) {
+    var hit = null, k = normName(name), ke = en ? normEn(en) : '';
+    for (var i = 0; i < state.weapons.length; i++) {
+      var w = state.weapons[i];
+      if (ke && w.en && normEn(w.en) === ke) { hit = w; break; }
+      if (w.name === name) { hit = w; break; }
+      if (!hit && normName(w.name) === k) hit = w;
+    }
+    if (!hit) return { label: '未掌握', cls: 'want', owned: false };
+    if (hit.status === '已水') return { label: '已掌握', cls: 'ok', owned: true };
+    if (hit.status === '在造') return { label: '已制造', cls: 'build', owned: true };
+    return { label: '未掌握', cls: 'want', owned: false };
+  }
+
   function renderFarm() {
     var intro = $('#farmIntro');
-    if (intro && window.WF_FARM) intro.textContent = window.WF_FARM.intro || '';
 
     var mine = $('#farmMine');
     if (mine) {
@@ -1018,25 +1033,43 @@
 
     var box = $('#farmList');
     if (!box || !window.WF_FARM) return;
-    var idx = 0;
+    var idx = 0, total = 0, mastered = 0;
     box.innerHTML = window.WF_FARM.groups.map(function (g) {
-      var items = g.items.map(function (it) {
+      var rows = (g.items || []).map(function (it) {
+        return { it: it, st: farmStatusOf(it.name, it.en) };
+      });
+      total += rows.length;
+      mastered += rows.filter(function (x) { return x.st.label === '已掌握'; }).length;
+      if (farmHide) rows = rows.filter(function (x) { return x.st.label !== '已掌握'; });
+      if (!rows.length) {
+        return '<div class="farm-group"><h3>' + esc(g.title) + '</h3><p class="farm-note">这一组都掌握了 ✅</p></div>';
+      }
+      var html = '<div class="farm-group"><h3>' + esc(g.title) + '</h3><p class="farm-note">' + esc(g.note) + '</p><div class="farm-grid">';
+      rows.forEach(function (x) {
+        var it = x.it;
         idx++;
-        return '<div class="farm-item">' +
+        html += '<div class="farm-item">' +
           '<div class="farm-rank">' + idx + '</div>' +
           '<div class="farm-main">' +
           '<div class="farm-title">' + esc(it.name) +
+          ' <span class="badge ' + x.st.cls + '">' + x.st.label + '</span>' +
           ' <span class="badge">' + esc(it.type) + '</span>' +
           (it.mr ? ' <span class="badge">MR' + it.mr + '</span>' : '') +
           '</div>' +
           '<div class="farm-sub">' + esc(it.where) + ' · ' + esc(it.mission) + '</div>' +
           '<div class="farm-sub">材料：' + esc(it.mats) + ' · 建造 ' + esc(it.time) + '</div>' +
           '</div>' +
-          '<button class="tiny-btn" type="button" data-add="' + esc(it.name) + '" data-cat="' + esc(it.type) + '" title="加入清单">' + icon('plus') + '</button>' +
+          (x.st.owned ? '' : '<button class="tiny-btn" type="button" data-add="' + esc(it.name) + '" data-cat="' + esc(it.type) + '" title="加入清单">' + icon('plus') + '</button>') +
           '</div>';
-      }).join('');
-      return '<div class="farm-group"><h3>' + esc(g.title) + '</h3><p class="farm-note">' + esc(g.note) + '</p><div class="farm-grid">' + items + '</div></div>';
+      });
+      html += '</div></div>';
+      return html;
     }).join('');
+
+    if (intro) {
+      intro.textContent = (window.WF_FARM.intro || '') +
+        '　（共 ' + total + ' 条，已掌握 ' + mastered + ' 条' + (farmHide ? '，已隐藏' : '') + '）';
+    }
   }
 
   /* ---------------- 图鉴 ---------------- */
@@ -1414,6 +1447,7 @@
     if (!state.materials.length) tips.push('<div class="sg"><b>起步</b>：去「材料」页记 3~5 种常用材料（电池、神经元、控制模块…）。</div>');
     if (!tips.length) tips.push('<div class="sg">目前没有明显缺口，继续按计划推图就行。</div>');
     el.innerHTML = tips.join('');
+    renderFarm();
   }
 
   /* ---------------- 设置 / 备份 ---------------- */
@@ -1976,6 +2010,13 @@
       var li = btn.closest('li[data-id]');
       state.goals = state.goals.filter(function (x) { return x.id !== li.dataset.id; });
       save(); renderGoals(); renderSuggest();
+    });
+
+    var farmToggle = $('#farmToggle');
+    if (farmToggle) farmToggle.addEventListener('click', function () {
+      farmHide = !farmHide;
+      farmToggle.textContent = farmHide ? '显示已掌握' : '只看没掌握';
+      renderFarm();
     });
 
     var farmBox = $('#farmList');
