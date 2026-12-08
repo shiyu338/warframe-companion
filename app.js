@@ -1083,6 +1083,21 @@
       cnt.textContent = '共 ' + all.length + ' 件 · 已掌握 ' + owned + ' · 已制造 ' + made +
         ' · 未掌握 ' + (all.length - owned - made) + '（当前筛选 ' + items.length + ' 件）';
     }
+    if (!items.length) {
+      grid.innerHTML = '<div class="cat-empty">图鉴里没有「' + esc(catQuery || '这个筛选') + '」。<br>' +
+        '<span>可能是 OCR 漏了、或这件还没录进图鉴。</span><br>' +
+        '<button class="mini-btn" id="catAddMissing" type="button">把它加入清单</button></div>';
+      var addBtn = $('#catAddMissing');
+      if (addBtn) addBtn.addEventListener('click', function () {
+        var nm = catQuery.trim();
+        if (!nm) return;
+        if (state.weapons.some(function (w) { return w.name === nm; })) { toast('清单里已经有这件'); return; }
+        state.weapons.unshift({ id: uid(), name: nm, category: '未分类', mr: 0, status: '想要', note: '图鉴补录', updatedAt: Date.now() });
+        save(); renderWeapons(); renderStats(); renderCatalog(); renderSuggest();
+        toast('已加入清单');
+      });
+      return;
+    }
     grid.innerHTML = items.slice(0, 600).map(function (it) {
       var cls = it.status === '已掌握' ? 'ok' : it.status === '已制造' ? 'build' : 'want';
       return '<div class="cat-card" data-name="' + esc(it.name) + '">' +
