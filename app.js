@@ -989,7 +989,7 @@
           '<button class="tiny-btn" type="button" data-add="' + esc(it.name) + '" data-cat="' + esc(it.type) + '" title="加入清单">' + icon('plus') + '</button>' +
           '</div>';
       }).join('');
-      return '<div class="farm-group"><h3>' + esc(g.title) + '</h3><p class="farm-note">' + esc(g.note) + '</p>' + items + '</div>';
+      return '<div class="farm-group"><h3>' + esc(g.title) + '</h3><p class="farm-note">' + esc(g.note) + '</p><div class="farm-grid">' + items + '</div></div>';
     }).join('');
   }
 
