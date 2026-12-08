@@ -9,7 +9,7 @@
   var MAX_CHAT = 200;
 
   var DEFAULT_STATE = {
-    profile: { mr: 4, server: '国服' },
+    profile: { mr: 26, server: '国服' },
     weapons: [],
     materials: [],
     goals: [],
