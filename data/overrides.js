@@ -12,5 +12,11 @@ window.WF_OVERRIDES = {
     'Nunchasa': '冥霜差',
     'Aksondol': '寒怨刺',
     'Helminth Charger': '赫明斯巢体疾冲者'
+  },
+  /* 强制改写分类（优先于图鉴的 type/sub）
+   * 巴托腾/莱斯腾是猎犬武器，游戏里不算在「机器」里，这里挂到未分类，不影响机器进度 */
+  types: {
+    '巴托腾': { type: '未分类' },
+    '莱斯腾': { type: '未分类' }
   }
 };

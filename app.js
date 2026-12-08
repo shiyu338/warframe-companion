@@ -1129,6 +1129,11 @@
       if (out.sub === '殁世机甲') out.type = '载具';   // 游戏里殁世机甲在「载具」栏
       if (TYPE_ALIAS[out.type]) out.type = TYPE_ALIAS[out.type];
       out.type = gameType(out.type, out.sub);
+      var force = ((window.WF_OVERRIDES && window.WF_OVERRIDES.types) || {})[out.name];
+      if (force) {
+        if (force.type) out.type = force.type;
+        if (force.sub) out.sub = force.sub;
+      }
       return out;
     }
 
