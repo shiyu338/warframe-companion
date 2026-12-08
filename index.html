@@ -260,6 +260,7 @@
         <button class="seg-btn" data-type="宠物" type="button">宠物</button>
         <button class="seg-btn" data-type="同伴" type="button">同伴</button>
       </div>
+      <div class="seg cat-row" id="catSubFilters" hidden></div>
       <div class="seg cat-row" id="catStatusFilters">
         <button class="seg-btn active" data-status="all" type="button">全部状态</button>
         <button class="seg-btn" data-status="已掌握" type="button">已掌握</button>
@@ -267,9 +268,13 @@
         <button class="seg-btn" data-status="未掌握" type="button">未掌握</button>
       </div>
       <p class="hint" id="catCount"></p>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="mini-btn" id="btnModular" type="button">模块化装备（增幅器 / 天工 / 组件枪 / 滑板）</button>
+      </div>
     </div>
 
     <div class="card" id="catDetail" hidden></div>
+    <div class="card" id="catModular" hidden></div>
 
     <div class="card">
       <div class="cat-grid" id="catGrid"></div>
@@ -363,6 +368,7 @@
 <script src="data/riven.js"></script>
 <script src="data/farm-guide.js"></script>
 <script src="data/catalog.js"></script>
+<script src="data/modular.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

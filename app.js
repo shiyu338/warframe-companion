@@ -1041,11 +1041,11 @@
 
   /* ---------------- 图鉴 ---------------- */
 
-  var catType = 'all', catStatus = 'all', catQuery = '';
+  var catType = 'all', catStatus = 'all', catSub = 'all', catQuery = '';
 
   /* catalog.js 由 Mac 端脚本生成，这里只做兼容读取：
    * 支持 {version, generatedAt, source, items:[...]}、{extra:[...]}、裸数组
-   * 条目字段：{ name, en, type, where, mission, mats, note }
+   * 条目字段：{ name, en, type, sub, where, mission, mats, note }
    */
   function catalogSource() {
     var c = window.WF_CATALOG;
@@ -1061,25 +1061,61 @@
     return { version: c.version || '', generatedAt: c.generatedAt || '', source: c.source || '' };
   }
 
-  /* 国服叫「圣装X」，图鉴数据叫「X Prime」；统一成同一把钥匙做匹配 */
+  /* 中文名归一化：只在没有 en 时兜底用 */
   function normName(n) {
     var s = String(n || '').replace(/\s+/g, '').replace(/[·・]/g, '').replace(/鐮/g, '镰').toLowerCase();
     if (s.indexOf('圣装') === 0) s = s.slice(2) + 'prime';
     return s;
   }
 
+  /* 英文名归一化：合并主键（唯一、跨服一致） */
+  function normEn(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  }
+
+  function catalogIndex() {
+    var byEn = {}, byZh = {};
+    catalogSource().forEach(function (e) {
+      if (!e || !e.name) return;
+      if (e.en) byEn[normEn(e.en)] = e;
+      byZh[normName(e.name)] = e;
+    });
+    return { byEn: byEn, byZh: byZh };
+  }
+
+  /* en 优先，中文名兜底 */
+  function findCatalogFor(w, idx) {
+    if (!w) return null;
+    if (w.en) {
+      var a = idx.byEn[normEn(w.en)];
+      if (a) return a;
+    }
+    return idx.byZh[normName(w.name)] || null;
+  }
+
+  /* 一次性把老记录补上 en（之后全部走 en join） */
+  function syncEnglishNames() {
+    if (!window.WF_CATALOG) return 0;
+    var idx = catalogIndex();
+    var changed = 0;
+    state.weapons.forEach(function (w) {
+      if (w.en) return;
+      var e = idx.byZh[normName(w.name)];
+      if (e && e.en) { w.en = e.en; changed++; }
+    });
+    if (changed) saveLocal();
+    return changed;
+  }
+
   /* 用图鉴数据把用户清单里「未分类」的装备补上类型（只补空值，不覆盖手动分类） */
   function syncCategoriesFromCatalog() {
     if (!window.WF_CATALOG) return 0;
-    var map = {};
-    catalogSource().forEach(function (e) {
-      if (e && e.name && e.type) { map[e.name] = e.type; map[normName(e.name)] = e.type; }
-    });
+    var idx = catalogIndex();
     var changed = 0;
     state.weapons.forEach(function (w) {
       if (!w.category || w.category === '未分类') {
-        var t = map[w.name] || map[normName(w.name)];
-        if (t) { w.category = t; changed++; }
+        var e = findCatalogFor(w, idx);
+        if (e && e.type) { w.category = e.type; changed++; }
       }
     });
     if (changed) saveLocal();
@@ -1088,28 +1124,39 @@
 
   function catalogList() {
     var list = [];
-    var byNorm = {};
+    var idx = catalogIndex();
+    var usedEn = {}, usedZh = {};
     state.weapons.forEach(function (w) {
       var st = w.status === '已水' ? '已掌握' : w.status === '在造' ? '已制造' : w.status === '已卖' ? '已掌握' : '未掌握';
-      var row = { name: w.name, en: '', type: w.category || '未分类', status: st, where: '', mission: '', mats: '', note: w.note || '', owned: true };
+      var row = {
+        name: w.name, en: w.en || '', type: w.category || '未分类', sub: '',
+        status: st, where: '', mission: '', mats: '', note: w.note || '', owned: true
+      };
+      var e = findCatalogFor(w, idx);
+      if (e) {
+        row.en = row.en || e.en || '';
+        if (!row.type || row.type === '未分类') row.type = e.type || '未分类';
+        row.sub = e.sub || '';
+        row.where = e.where || '';
+        row.mission = e.mission || '';
+        row.mats = e.mats || '';
+        if (!row.note) row.note = e.note || '';
+      }
       list.push(row);
-      byNorm[normName(w.name)] = row;
+      if (row.en) usedEn[normEn(row.en)] = row;
+      usedZh[normName(row.name)] = row;
     });
     catalogSource().forEach(function (e) {
       if (!e || !e.name) return;
-      var hit = byNorm[normName(e.name)] || null;
-      if (hit) {
-        hit.en = e.en || hit.en;
-        hit.where = e.where || hit.where;
-        hit.mission = e.mission || hit.mission;
-        hit.mats = e.mats || hit.mats;
-        if (!hit.type || hit.type === '未分类') hit.type = e.type || '未分类';
-        if (!hit.note) hit.note = e.note || '';
-        return;
-      }
-      var row = { name: e.name, en: e.en || '', type: e.type || '未分类', status: '未掌握', where: e.where || '', mission: e.mission || '', mats: e.mats || '', note: e.note || '', owned: false };
+      var hit = (e.en && usedEn[normEn(e.en)]) || usedZh[normName(e.name)] || null;
+      if (hit) return;
+      var row = {
+        name: e.name, en: e.en || '', type: e.type || '未分类', sub: e.sub || '',
+        status: '未掌握', where: e.where || '', mission: e.mission || '', mats: e.mats || '', note: e.note || '', owned: false
+      };
       list.push(row);
-      byNorm[normName(e.name)] = row;
+      if (row.en) usedEn[normEn(row.en)] = row;
+      usedZh[normName(row.name)] = row;
     });
     return list;
   }
@@ -1118,9 +1165,35 @@
     var grid = $('#catGrid');
     if (!grid) return;
     var all = catalogList();
+
+    /* 二级筛选：当前 type 下有 sub 才显示（空战 / 同伴 / 宠物 / 战甲 都有） */
+    var subRow = $('#catSubFilters');
+    var subs = [];
+    if (catType !== 'all') {
+      all.forEach(function (it) {
+        if (it.type !== catType) return;
+        if (it.sub && subs.indexOf(it.sub) < 0) subs.push(it.sub);
+      });
+    }
+    if (subRow) {
+      if (subs.length) {
+        if (subs.indexOf(catSub) < 0) catSub = 'all';
+        subRow.innerHTML = ['all'].concat(subs).map(function (s) {
+          return '<button class="seg-btn' + (catSub === s ? ' active' : '') + '" data-sub="' + esc(s) + '" type="button">' +
+            (s === 'all' ? '全部子类' : esc(s)) + '</button>';
+        }).join('');
+        subRow.hidden = false;
+      } else {
+        catSub = 'all';
+        subRow.hidden = true;
+        subRow.innerHTML = '';
+      }
+    }
+
     var q = catQuery.trim().toLowerCase();
     var items = all.filter(function (it) {
       if (catType !== 'all' && it.type !== catType) return false;
+      if (catSub !== 'all' && it.sub !== catSub) return false;
       if (catStatus !== 'all' && it.status !== catStatus) return false;
       if (q && it.name.toLowerCase().indexOf(q) < 0 && String(it.en || '').toLowerCase().indexOf(q) < 0) return false;
       return true;
@@ -1178,6 +1251,49 @@
       (it.note ? '<div class="cat-detail-row">备注：' + esc(it.note) + '</div>' : '') +
       (!it.where && !it.mats ? '<div class="cat-detail-row">这件还没录获取途径，告诉我名字我可以补进图鉴数据。</div>' : '') +
       (it.status === '未掌握' ? '<div class="btn-row" style="margin-top:8px"><button class="mini-btn" id="catWant" data-name="' + esc(it.name) + '" type="button">标记为想要</button></div>' : '');
+  }
+
+  /* 模块化装备（增幅器/天工/组件枪/滑板），数据来自 window.WF_MODULAR */
+  function renderModular() {
+    var box = $('#catModular');
+    if (!box) return;
+    var M = window.WF_MODULAR;
+    if (!M || !Array.isArray(M.groups)) {
+      box.innerHTML = '<h2>模块化装备</h2><p class="hint">还没有 WF_MODULAR 数据（等待 Mac 端生成 data/modular.js）。</p>';
+      box.hidden = false;
+      return;
+    }
+    var total = 0;
+    var html = '<h2>模块化装备</h2><p class="hint">增幅器 / 天工造武 / 组件枪 / 滑板。数据由 Mac 端维护' +
+      (M.source ? ' · ' + esc(M.source) : '') + (M.version ? ' · v' + esc(String(M.version)) : '') + '</p>';
+    M.groups.forEach(function (g) {
+      var items = g.items || [];
+      total += items.length;
+      html += '<div class="farm-group"><h3>' + esc(g.name) + ' <span class="badge">' + items.length + ' 项</span></h3>' +
+        '<p class="farm-note">' + esc(g.desc || '') + '</p>';
+      if (!items.length) {
+        html += '<p class="hint">待补数据，槽位：' + esc((g.slots || []).join(' / ')) + '</p>';
+      } else {
+        var bySlot = {};
+        items.forEach(function (it) { (bySlot[it.slot] = bySlot[it.slot] || []).push(it); });
+        (g.slots || Object.keys(bySlot)).forEach(function (slot) {
+          var arr = bySlot[slot] || [];
+          if (!arr.length) return;
+          html += '<p class="farm-note" style="margin-top:10px">' + esc(slot) + '（' + arr.length + '）</p><div class="cat-grid">';
+          arr.forEach(function (it) {
+            html += '<div class="cat-card"><div class="cat-name">' + esc(it.name) + '</div>' +
+              (it.en ? '<div class="cat-en">' + esc(it.en) + '</div>' : '') +
+              (it.where ? '<div class="farm-sub">' + esc(it.where) + '</div>' : '') +
+              (it.mats ? '<div class="farm-sub">材料：' + esc(it.mats) + '</div>' : '') +
+              '</div>';
+          });
+          html += '</div>';
+        });
+      }
+      html += '</div>';
+    });
+    box.innerHTML = html;
+    box.hidden = false;
   }
 
   function renderSuggest() {
@@ -1504,6 +1620,7 @@
 
   /* ---------------- 渲染全部 ---------------- */
   function renderAll() {
+    syncEnglishNames();
     syncCategoriesFromCatalog();
     renderStats();
     renderChat();
@@ -1779,6 +1896,20 @@
       $$('#catStatusFilters .seg-btn').forEach(function (x) { x.classList.toggle('active', x === b); });
       renderCatalog();
     });
+    $('#catSubFilters').addEventListener('click', function (e) {
+      var b = e.target.closest('.seg-btn');
+      if (!b) return;
+      catSub = b.dataset.sub;
+      renderCatalog();
+    });
+    $('#btnModular').addEventListener('click', function () {
+      var box = $('#catModular');
+      if (!box) return;
+      if (!box.hidden) { box.hidden = true; return; }
+      renderModular();
+      box.scrollIntoView({ block: 'nearest' });
+    });
+
     $('#catGrid').addEventListener('click', function (e) {
       var card = e.target.closest('.cat-card');
       if (card) showCatDetail(card.dataset.name);
