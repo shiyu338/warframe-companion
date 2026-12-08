@@ -575,6 +575,41 @@
     }
   }
 
+  /* 让 AI 给未分类装备打分类 */
+  async function classifyAI() {
+    if (!state.settings.apiKey) {
+      toast('先在「设置」配好 AI 接口，才能自动分类；也可以直接点卡片上的分类下拉手动改');
+      return;
+    }
+    var todo = state.weapons.filter(function (w) { return !w.category || w.category === '未分类'; });
+    if (!todo.length) { toast('没有未分类的装备了'); return; }
+    var btn = $('#btnClassify');
+    btn.disabled = true; btn.textContent = '分类中…';
+    var updated = 0;
+    try {
+      for (var i = 0; i < todo.length; i += 60) {
+        var batch = todo.slice(i, i + 60);
+        var names = batch.map(function (w) { return w.name; });
+        var prompt = '你是 Warframe 数据助手。给下面每个装备名分类，只能从这些里选：战甲、主武器、副武器、近战、空战、宠物、同伴、未分类。\n' +
+          '只输出 JSON，不要解释：{"items":[{"name":"原名","category":"分类"}]}\n装备列表：\n' + names.join('\n');
+        var reply = await callAI([{ role: 'user', content: prompt }]);
+        var obj = extractJSON(reply);
+        if (!obj || !Array.isArray(obj.items)) continue;
+        obj.items.forEach(function (it) {
+          var w = batch.filter(function (x) { return x.name === it.name; })[0];
+          if (w && CATS.indexOf(it.category) >= 0) { w.category = it.category; updated++; }
+        });
+        save();
+      }
+      renderWeapons(); renderStats();
+      toast('已分类 ' + updated + ' 条');
+    } catch (e) {
+      toast('分类失败：' + (e && e.message ? e.message : e));
+    } finally {
+      btn.disabled = false; btn.textContent = 'AI 分类';
+    }
+  }
+
   /* ---------------- 紫卡 ---------------- */
 
   var RV = window.WF_RIVEN || null;
@@ -898,22 +933,33 @@
 
   /* ---------------- 武器 ---------------- */
 
+  var CATS = ['战甲', '主武器', '副武器', '近战', '空战', '宠物', '同伴', '未分类'];
   var weaponFilter = 'all';
+  var weaponCat = 'all';
 
   function renderWeapons() {
     var list = $('#weaponList');
     if (!list) return;
-    var items = state.weapons.filter(function (w) { return weaponFilter === 'all' || w.status === weaponFilter; });
+    var items = state.weapons.filter(function (w) {
+      if (weaponFilter !== 'all' && w.status !== weaponFilter) return false;
+      var c = w.category || '未分类';
+      if (weaponCat !== 'all' && c !== weaponCat) return false;
+      return true;
+    });
     list.innerHTML = items.map(function (w) {
       var cls = w.status === '已水' ? 'ok' : w.status === '想要' ? 'want' : w.status === '在造' ? 'build' : 'gone';
+      var cat = w.category || '未分类';
+      var opts = CATS.map(function (c) {
+        return '<option value="' + c + '"' + (c === cat ? ' selected' : '') + '>' + c + '</option>';
+      }).join('');
       return '<li class="row" data-id="' + esc(w.id) + '">' +
         '<div class="row-main">' +
         '<div class="row-title">' + esc(w.name) +
         ' <span class="badge ' + cls + '">' + esc(w.status) + '</span>' +
-        ' <span class="badge">' + esc(w.category) + '</span>' +
         (w.mr ? ' <span class="badge">MR' + Number(w.mr) + '</span>' : '') +
         '</div>' +
         (w.note ? '<div class="row-sub">' + esc(w.note) + '</div>' : '') +
+        '<select class="w-cat" data-act="cat" title="分类">' + opts + '</select>' +
         '</div>' +
         '<div class="row-actions">' +
         '<button class="tiny-btn" data-act="cycle" title="切换状态">' + icon('swap') + '</button>' +
@@ -1459,6 +1505,28 @@
       $$('#weaponFilters .seg-btn').forEach(function (x) { x.classList.toggle('active', x === b); });
       renderWeapons();
     });
+
+    $('#weaponCatFilters').addEventListener('click', function (e) {
+      var b = e.target.closest('.seg-btn');
+      if (!b) return;
+      weaponCat = b.dataset.cat;
+      $$('#weaponCatFilters .seg-btn').forEach(function (x) { x.classList.toggle('active', x === b); });
+      renderWeapons();
+    });
+
+    $('#weaponList').addEventListener('change', function (e) {
+      var sel = e.target.closest('select[data-act="cat"]');
+      if (!sel) return;
+      var li = sel.closest('li[data-id]');
+      if (!li) return;
+      var w = state.weapons.filter(function (x) { return x.id === li.dataset.id; })[0];
+      if (!w) return;
+      w.category = sel.value;
+      w.updatedAt = Date.now();
+      save(); renderStats();
+    });
+
+    $('#btnClassify').addEventListener('click', classifyAI);
 
     /* 材料 */
     $('#materialForm').addEventListener('submit', function (e) {

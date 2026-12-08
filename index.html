@@ -118,6 +118,7 @@
         <div class="head-actions">
           <button class="mini-btn" id="btnImportShot" type="button"><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg>从截图导入</button>
           <input type="file" id="fileImportShot" accept="image/*" hidden />
+          <button class="mini-btn" id="btnClassify" type="button" title="用已配置的 AI 给未分类的装备打分类">AI 分类</button>
           <div class="seg" id="weaponFilters">
           <button class="seg-btn active" data-filter="all" type="button">全部</button>
           <button class="seg-btn" data-filter="想要" type="button">想要</button>
@@ -125,6 +126,17 @@
           <button class="seg-btn" data-filter="已水" type="button">已水</button>
           <button class="seg-btn" data-filter="已卖" type="button">已卖</button>
         </div>
+      </div>
+      <div class="seg cat-row" id="weaponCatFilters">
+        <button class="seg-btn active" data-cat="all" type="button">全部类型</button>
+        <button class="seg-btn" data-cat="战甲" type="button">战甲</button>
+        <button class="seg-btn" data-cat="主武器" type="button">主武</button>
+        <button class="seg-btn" data-cat="副武器" type="button">副武</button>
+        <button class="seg-btn" data-cat="近战" type="button">近战</button>
+        <button class="seg-btn" data-cat="空战" type="button">空战</button>
+        <button class="seg-btn" data-cat="宠物" type="button">宠物</button>
+        <button class="seg-btn" data-cat="同伴" type="button">同伴</button>
+        <button class="seg-btn" data-cat="未分类" type="button">未分类</button>
       </div>
       <ul class="list" id="weaponList"></ul>
     </div>
