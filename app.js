@@ -1202,6 +1202,34 @@
     }
   }
 
+  function showFileHint() {
+    if (document.getElementById('fileHint')) return;
+    var d = document.createElement('div');
+    d.id = 'fileHint';
+    d.className = 'file-hint';
+    d.innerHTML = '<div class="file-hint-box">' +
+      '<h2>请用「启动助手」打开</h2>' +
+      '<p>直接打开 <code>index.html</code> 时，浏览器读不到本地数据。</p>' +
+      '<ol><li>回到 <b>星际战甲</b> 文件夹</li>' +
+      '<li>双击 <b>启动助手</b>（或桌面快捷方式）</li>' +
+      '<li>会自动打开 <code>http://127.0.0.1:8787/</code></li></ol>' +
+      '<button type="button" id="fileHintRetry">已启动，重新检测</button>' +
+      '</div>';
+    document.body.appendChild(d);
+    var btn = document.getElementById('fileHintRetry');
+    if (btn) btn.addEventListener('click', function () { location.reload(); });
+  }
+
+  function handleFileProtocol() {
+    if (location.protocol !== 'file:') return;
+    fetch('http://127.0.0.1:8787/api/ping', { cache: 'no-store' })
+      .then(function (r) {
+        if (r.ok) location.replace('http://127.0.0.1:8787/');
+        else showFileHint();
+      })
+      .catch(showFileHint);
+  }
+
   /* ---------------- 本地文件存储（配合本地 server.js） ---------------- */
 
   var localMode = false;
@@ -1218,6 +1246,8 @@
       if (!res.ok) return;
       localMode = true;
       setStoreBadge(true);
+      var localCard = $('#localCard');
+      if (localCard) localCard.hidden = false;
       var r2 = await fetch('api/data', { cache: 'no-store' });
       if (r2.ok) {
         var data = await r2.json();
@@ -1482,6 +1512,16 @@
       catch (e) { toast('导入失败：不是有效 JSON'); }
     });
 
+    var quitBtn = $('#btnQuitLocal');
+    if (quitBtn) quitBtn.addEventListener('click', function () {
+      if (!window.confirm('停止本地服务？数据已经保存，下次双击「启动助手」即可再开。')) return;
+      fetch('api/quit', { method: 'POST' }).catch(function () {});
+      setTimeout(function () {
+        document.body.innerHTML = '<div class="file-hint"><div class="file-hint-box">' +
+          '<h2>本地服务已停止</h2><p>数据已保存在 <code>data.json</code>，下次双击「启动助手」重新打开。</p></div></div>';
+      }, 500);
+    });
+
     $('#btnSyncUp').addEventListener('click', function () {
       setSyncStatus('上传中…');
       pushCloud().then(function () { toast('已上传到云端'); })
@@ -1548,6 +1588,7 @@
   /* ---------------- 启动 ---------------- */
 
   function init() {
+    handleFileProtocol();
     if (!window.WF_KNOWLEDGE) {
       console.warn('knowledge.js 未加载，内置知识库为空');
       window.WF_KNOWLEDGE = [];

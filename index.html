@@ -252,6 +252,14 @@
       <p class="hint">直连浏览器会暴露 Key 给该接口方，别把带 Key 的页面公开分享。公共仓库里不要提交 Key。</p>
     </div>
 
+    <div class="card" id="localCard" hidden>
+      <h2>本地服务</h2>
+      <p class="hint">当前数据直接写入 <code>陪玩助手\data.json</code>，每次改动自动保存（同时留一份 <code>data.json.bak</code>）。</p>
+      <div class="btn-row">
+        <button class="mini-btn danger" id="btnQuitLocal" type="button">停止本地服务</button>
+      </div>
+    </div>
+
     <div class="card">
       <h2>云同步（GitHub Gist）</h2>
       <p class="hint">电脑和手机填同一个 Token，数据就存在你自己的私有 Gist 里，换设备也能看到。<b>Token 只保存在当前设备</b>，不会上传。<br>
