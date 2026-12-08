@@ -2,3 +2,7 @@
 Thumbs.db
 node_modules/
 *.log
+
+data.json
+data.json.bak
+data.json.tmp
