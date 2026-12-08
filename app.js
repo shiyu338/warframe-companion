@@ -933,7 +933,7 @@
 
   /* ---------------- 武器 ---------------- */
 
-  var CATS = ['战甲', '主武器', '副武器', '近战', '空战', '宠物', '同伴', '未分类'];
+  var CATS = ['战甲', '主武器', '副武器', '近战', '空战', '增幅器', '宠物', '同伴', '未分类'];
   var weaponFilter = 'all';
   var weaponCat = 'all';
 
@@ -1047,13 +1047,31 @@
    * 支持 {version, generatedAt, source, items:[...]}、{extra:[...]}、裸数组
    * 条目字段：{ name, en, type, sub, where, mission, mats, note }
    */
+  var _catCache = null, _catRef = null;
+
   function catalogSource() {
+    if (_catRef === window.WF_CATALOG && _catCache) return _catCache;
     var c = window.WF_CATALOG;
-    if (!c) return [];
-    if (Array.isArray(c)) return c;
-    if (Array.isArray(c.items)) return c.items;
-    if (Array.isArray(c.extra)) return c.extra;
-    return [];
+    var arr = [];
+    if (Array.isArray(c)) arr = c;
+    else if (c && Array.isArray(c.items)) arr = c.items;
+    else if (c && Array.isArray(c.extra)) arr = c.extra;
+
+    var names = (window.WF_OVERRIDES && window.WF_OVERRIDES.names) || {};
+    var keys = Object.keys(names);
+    var out = arr.map(function (e) {
+      if (!e || !e.en) return e;
+      var n = names[e.en];
+      if (!n) {
+        for (var i = 0; i < keys.length; i++) {
+          if (normEn(keys[i]) === normEn(e.en)) { n = names[keys[i]]; break; }
+        }
+      }
+      return n ? Object.assign({}, e, { name: n }) : e;
+    });
+    _catCache = out;
+    _catRef = window.WF_CATALOG;
+    return out;
   }
 
   function catalogMeta() {
