@@ -166,10 +166,13 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 }
 .mode-switch input { accent-color: var(--gold); width: 15px; height: 15px; }
 .send-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   padding: 9px 22px; border-radius: 11px; cursor: pointer;
   background: linear-gradient(145deg, var(--gold), var(--gold-dim));
   color: #171208; border: none; font-weight: 700; font-size: 14px;
 }
+.mini-btn { display: inline-flex; align-items: center; gap: 5px; }
+.send-btn:active, .mini-btn:active, .icon-btn:active { transform: translateY(1px); }
 .send-btn:disabled { opacity: .55; cursor: default; }
 
 /* ---------- cards & forms (武器/材料/计划/设置) ---------- */
@@ -279,8 +282,23 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   padding: 8px; margin-bottom: 8px;
   background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px;
 }
+.img-preview[hidden] { display: none; }
 .img-preview img { height: 64px; border-radius: 6px; object-fit: cover; }
-.img-preview .mini-btn { padding: 6px 10px; font-size: 12px; }
+.img-preview .mini-btn { padding: 6px 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
+
+/* 图标 */
+.ic {
+  width: 1.05em; height: 1.05em; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+  vertical-align: -0.15em;
+}
+.tiny-btn .ic { width: 14px; height: 14px; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+#btnQuickSync { width: 38px; height: 34px; padding: 0; }
+#btnQuickSync.busy .ic { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 .bubble pre {
   margin: 6px 0; padding: 9px 11px; border-radius: 8px;
   background: rgba(0,0,0,.3); border: 1px solid var(--line);

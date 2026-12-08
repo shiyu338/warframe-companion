@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="星际战甲陪玩助手">
+  <rect width="512" height="512" rx="112" fill="#0b0f14"/>
+  <path d="M256 88 408 256 256 424 104 256Z" fill="none" stroke="#e8c07a" stroke-width="26" stroke-linejoin="round"/>
+  <path d="M256 176 336 256 256 336 176 256Z" fill="#5fd0d8" opacity=".9"/>
+</svg>

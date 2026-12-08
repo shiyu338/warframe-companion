@@ -50,6 +50,7 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function icon(id) { return '<svg class="ic" aria-hidden="true"><use href="#i-' + id + '"/></svg>'; }
   function fmtTime(ts) {
     try { return new Date(ts || Date.now()).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }); }
     catch (e) { return ''; }
@@ -537,8 +538,9 @@
   async function ocrPendingImage() {
     if (!pendingImage) return;
     var btn = $('#btnOcr');
+    var label = $('#btnOcrLabel');
     btn.disabled = true;
-    btn.textContent = '识别中…';
+    if (label) label.textContent = '识别中…';
     try {
       var T = await loadTesseract();
       toast('首次使用要下载中文识别数据，可能要等十几秒');
@@ -554,7 +556,7 @@
       toast('OCR 失败：' + (e && e.message ? e.message : e) + '；也可以改用 AI 视觉模型');
     } finally {
       btn.disabled = false;
-      btn.textContent = '识别文字';
+      if (label) label.textContent = '识别文字';
     }
   }
 
@@ -899,8 +901,8 @@
         (w.note ? '<div class="row-sub">' + esc(w.note) + '</div>' : '') +
         '</div>' +
         '<div class="row-actions">' +
-        '<button class="tiny-btn" data-act="cycle" title="切换状态">⇄</button>' +
-        '<button class="tiny-btn danger" data-act="del" title="删除">✕</button>' +
+        '<button class="tiny-btn" data-act="cycle" title="切换状态">' + icon('swap') + '</button>' +
+        '<button class="tiny-btn danger" data-act="del" title="删除">' + icon('trash') + '</button>' +
         '</div></li>';
     }).join('');
   }
@@ -922,7 +924,7 @@
         '<div class="row-sub">警戒线 ' + (Number(m.low) || 0) + '</div>' +
         '</div>' +
         '<input class="qty-input' + (low ? ' low' : '') + '" type="number" min="0" step="1" value="' + (Number(m.qty) || 0) + '" data-act="qty" />' +
-        '<div class="row-actions"><button class="tiny-btn danger" data-act="del" title="删除">✕</button></div>' +
+        '<div class="row-actions"><button class="tiny-btn danger" data-act="del" title="删除">' + icon('trash') + '</button></div>' +
         '</li>';
     }).join('');
   }
@@ -936,7 +938,7 @@
       return '<li class="row ' + (g.done ? 'goal-done' : '') + '" data-id="' + esc(g.id) + '">' +
         '<input class="check" type="checkbox" data-act="toggle" ' + (g.done ? 'checked' : '') + ' />' +
         '<div class="row-main"><div class="row-title">' + esc(g.text) + '</div></div>' +
-        '<div class="row-actions"><button class="tiny-btn danger" data-act="del" title="删除">✕</button></div>' +
+        '<div class="row-actions"><button class="tiny-btn danger" data-act="del" title="删除">' + icon('trash') + '</button></div>' +
         '</li>';
     }).join('');
   }
@@ -1160,7 +1162,7 @@
       return;
     }
     var btn = $('#btnQuickSync');
-    if (btn) { btn.disabled = true; btn.textContent = '☁…'; }
+    if (btn) { btn.disabled = true; btn.classList.add('busy'); }
     setSyncStatus('同步中…');
     pullCloud().then(function (pulled) {
       if (pulled) { toast('已拉取云端更新'); return null; }
@@ -1169,7 +1171,7 @@
       toast('同步失败：' + e.message);
       setSyncStatus('同步失败：' + e.message, 'danger');
     })['finally'](function () {
-      if (btn) { btn.disabled = false; btn.textContent = '☁'; }
+      if (btn) { btn.disabled = false; btn.classList.remove('busy'); }
     });
   }
 
