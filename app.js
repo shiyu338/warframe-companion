@@ -933,7 +933,7 @@
 
   /* ---------------- 武器 ---------------- */
 
-  var CATS = ['战甲', '主武器', '副武器', '近战', '空战', '增幅器', '宠物', '同伴', '未分类'];
+  var CATS = ['战甲', '主武器', '副武器', '近战', '载具', '增幅器', '宠物', '同伴', '未分类'];
   var weaponFilter = 'all';
   var weaponCat = 'all';
 
@@ -1047,10 +1047,17 @@
    * 支持 {version, generatedAt, source, items:[...]}、{extra:[...]}、裸数组
    * 条目字段：{ name, en, type, sub, where, mission, mats, note }
    */
-  var _catCache = null, _catRef = null;
+  var _catCache = null, _catRef = null, _catRef2 = null;
+
+  /* 游戏里「载具」一栏包含曲翼/空战枪/空战近战/悬浮板/殁世机甲；
+   * 图鉴数据里叫「空战」，这里统一成「载具」 */
+  var TYPE_ALIAS = { '空战': '载具' };
+
+  var MOD_TYPE = { amp: '增幅器', zaw: '近战', kitgun: '副武器', kdrive: '载具' };
+  var MOD_SUB = { amp: '增幅器', zaw: '天工造武', kitgun: '组件枪', kdrive: '悬浮板' };
 
   function catalogSource() {
-    if (_catRef === window.WF_CATALOG && _catCache) return _catCache;
+    if (_catRef === window.WF_CATALOG && _catRef2 === window.WF_MODULAR && _catCache) return _catCache;
     var c = window.WF_CATALOG;
     var arr = [];
     if (Array.isArray(c)) arr = c;
@@ -1059,18 +1066,51 @@
 
     var names = (window.WF_OVERRIDES && window.WF_OVERRIDES.names) || {};
     var keys = Object.keys(names);
-    var out = arr.map(function (e) {
-      if (!e || !e.en) return e;
-      var n = names[e.en];
-      if (!n) {
-        for (var i = 0; i < keys.length; i++) {
-          if (normEn(keys[i]) === normEn(e.en)) { n = names[keys[i]]; break; }
+
+    function normalize(e) {
+      if (!e || !e.name) return null;
+      var n = null;
+      if (e.en) {
+        n = names[e.en];
+        if (!n) {
+          for (var i = 0; i < keys.length; i++) {
+            if (normEn(keys[i]) === normEn(e.en)) { n = names[keys[i]]; break; }
+          }
         }
       }
-      return n ? Object.assign({}, e, { name: n }) : e;
-    });
+      var out = Object.assign({}, e);
+      if (n) out.name = n;
+      if (out.sub === '殁世机甲') out.type = '载具';   // 游戏里殁世机甲在「载具」栏
+      if (TYPE_ALIAS[out.type]) out.type = TYPE_ALIAS[out.type];
+      return out;
+    }
+
+    var out = [];
+    arr.forEach(function (e) { var x = normalize(e); if (x) out.push(x); });
+
+    /* 模块化装备并入主图鉴（不再单独开页） */
+    var M = window.WF_MODULAR;
+    if (M && Array.isArray(M.groups)) {
+      M.groups.forEach(function (g) {
+        (g.items || []).forEach(function (it) {
+          if (!it || !it.name) return;
+          out.push({
+            name: it.name,
+            en: it.en || '',
+            type: MOD_TYPE[g.id] || '未分类',
+            sub: MOD_SUB[g.id] || '',
+            where: it.where || '',
+            mission: it.mission || '',
+            mats: it.mats || '',
+            note: it.note || ''
+          });
+        });
+      });
+    }
+
     _catCache = out;
     _catRef = window.WF_CATALOG;
+    _catRef2 = window.WF_MODULAR;
     return out;
   }
 
@@ -1684,7 +1724,18 @@
   }
 
   /* ---------------- 渲染全部 ---------------- */
+  /* 旧分类迁移：空战 → 载具（跟游戏里的「载具」栏对齐） */
+  function migrateCategories() {
+    var changed = 0;
+    state.weapons.forEach(function (w) {
+      if (w.category === '空战') { w.category = '载具'; changed++; }
+    });
+    if (changed) saveLocal();
+    return changed;
+  }
+
   function renderAll() {
+    migrateCategories();
     syncEnglishNames();
     syncCategoriesFromCatalog();
     renderStats();
@@ -1967,7 +2018,8 @@
       catSub = b.dataset.sub;
       renderCatalog();
     });
-    $('#btnModular').addEventListener('click', function () {
+    var bm = $('#btnModular');
+    if (bm) bm.addEventListener('click', function () {
       var box = $('#catModular');
       if (!box) return;
       if (!box.hidden) { box.hidden = true; return; }
