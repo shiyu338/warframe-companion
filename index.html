@@ -47,6 +47,7 @@
   <button class="tab" data-tab="goals" type="button">计划</button>
   <button class="tab" data-tab="riven" type="button">紫卡</button>
   <button class="tab" data-tab="farm" type="button">速成</button>
+  <button class="tab" data-tab="catalog" type="button">图鉴</button>
   <button class="tab" data-tab="settings" type="button">设置</button>
 </nav>
 
@@ -244,6 +245,37 @@
     </div>
   </section>
 
+  <!-- ================= 图鉴 ================= -->
+  <section class="panel" id="tab-catalog">
+    <div class="card">
+      <h2>图鉴</h2>
+      <input id="catSearch" class="search-input" placeholder="搜装备名：布莱顿 / 圣装 / 犀牛 / 近战…" />
+      <div class="seg cat-row" id="catTypeFilters">
+        <button class="seg-btn active" data-type="all" type="button">全部类型</button>
+        <button class="seg-btn" data-type="战甲" type="button">战甲</button>
+        <button class="seg-btn" data-type="主武器" type="button">主武</button>
+        <button class="seg-btn" data-type="副武器" type="button">副武</button>
+        <button class="seg-btn" data-type="近战" type="button">近战</button>
+        <button class="seg-btn" data-type="空战" type="button">空战</button>
+        <button class="seg-btn" data-type="宠物" type="button">宠物</button>
+        <button class="seg-btn" data-type="同伴" type="button">同伴</button>
+      </div>
+      <div class="seg cat-row" id="catStatusFilters">
+        <button class="seg-btn active" data-status="all" type="button">全部状态</button>
+        <button class="seg-btn" data-status="已掌握" type="button">已掌握</button>
+        <button class="seg-btn" data-status="已制造" type="button">已制造</button>
+        <button class="seg-btn" data-status="未掌握" type="button">未掌握</button>
+      </div>
+      <p class="hint" id="catCount"></p>
+    </div>
+
+    <div class="card" id="catDetail" hidden></div>
+
+    <div class="card">
+      <div class="cat-grid" id="catGrid"></div>
+    </div>
+  </section>
+
   <!-- ================= 设置 ================= -->
   <section class="panel" id="tab-settings">
     <div class="card">
@@ -330,6 +362,7 @@
 <script src="data/knowledge.js"></script>
 <script src="data/riven.js"></script>
 <script src="data/farm-guide.js"></script>
+<script src="data/catalog.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1039,6 +1039,77 @@
     }).join('');
   }
 
+  /* ---------------- 图鉴 ---------------- */
+
+  var catType = 'all', catStatus = 'all', catQuery = '';
+
+  function catalogList() {
+    var list = [];
+    state.weapons.forEach(function (w) {
+      var st = w.status === '已水' ? '已掌握' : w.status === '在造' ? '已制造' : w.status === '已卖' ? '已掌握' : '未掌握';
+      list.push({ name: w.name, type: w.category || '未分类', status: st, where: '', mission: '', mats: '', note: w.note || '', owned: true });
+    });
+    var extra = (window.WF_CATALOG && window.WF_CATALOG.extra) || [];
+    extra.forEach(function (e) {
+      var hit = null;
+      for (var i = 0; i < list.length; i++) { if (list[i].name === e.name) { hit = list[i]; break; } }
+      if (hit) {
+        hit.where = e.where || '';
+        hit.mission = e.mission || '';
+        hit.mats = e.mats || '';
+        if (!hit.note) hit.note = e.note || '';
+        return;
+      }
+      list.push({ name: e.name, type: e.type, status: '未掌握', where: e.where || '', mission: e.mission || '', mats: e.mats || '', note: e.note || '', owned: false });
+    });
+    return list;
+  }
+
+  function renderCatalog() {
+    var grid = $('#catGrid');
+    if (!grid) return;
+    var all = catalogList();
+    var q = catQuery.trim().toLowerCase();
+    var items = all.filter(function (it) {
+      if (catType !== 'all' && it.type !== catType) return false;
+      if (catStatus !== 'all' && it.status !== catStatus) return false;
+      if (q && it.name.toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    var cnt = $('#catCount');
+    if (cnt) {
+      var owned = all.filter(function (x) { return x.status === '已掌握'; }).length;
+      var made = all.filter(function (x) { return x.status === '已制造'; }).length;
+      cnt.textContent = '共 ' + all.length + ' 件 · 已掌握 ' + owned + ' · 已制造 ' + made +
+        ' · 未掌握 ' + (all.length - owned - made) + '（当前筛选 ' + items.length + ' 件）';
+    }
+    grid.innerHTML = items.slice(0, 600).map(function (it) {
+      var cls = it.status === '已掌握' ? 'ok' : it.status === '已制造' ? 'build' : 'want';
+      return '<div class="cat-card" data-name="' + esc(it.name) + '">' +
+        '<div class="cat-name">' + esc(it.name) + '</div>' +
+        '<div class="cat-meta"><span class="badge ' + cls + '">' + it.status + '</span>' +
+        (it.type && it.type !== '未分类' ? '<span class="badge">' + esc(it.type) + '</span>' : '') +
+        '</div></div>';
+    }).join('');
+  }
+
+  function showCatDetail(name) {
+    var box = $('#catDetail');
+    if (!box) return;
+    var it = null;
+    catalogList().forEach(function (x) { if (x.name === name) it = x; });
+    if (!it) return;
+    var cls = it.status === '已掌握' ? 'ok' : it.status === '已制造' ? 'build' : 'want';
+    box.hidden = false;
+    box.innerHTML = '<h3>' + esc(it.name) + ' <span class="badge ' + cls + '">' + it.status + '</span></h3>' +
+      '<div class="cat-detail-row">类型：<b>' + esc(it.type || '未分类') + '</b></div>' +
+      (it.where ? '<div class="cat-detail-row">获取：<b>' + esc(it.where) + (it.mission ? ' · ' + esc(it.mission) : '') + '</b></div>' : '') +
+      (it.mats ? '<div class="cat-detail-row">材料：<b>' + esc(it.mats) + '</b></div>' : '') +
+      (it.note ? '<div class="cat-detail-row">备注：' + esc(it.note) + '</div>' : '') +
+      (!it.where && !it.mats ? '<div class="cat-detail-row">这件还没录获取途径，告诉我名字我可以补进图鉴数据。</div>' : '') +
+      (it.status === '未掌握' ? '<div class="btn-row" style="margin-top:8px"><button class="mini-btn" id="catWant" data-name="' + esc(it.name) + '" type="button">标记为想要</button></div>' : '');
+  }
+
   function renderSuggest() {
     var el = $('#suggest');
     if (!el) return;
@@ -1369,6 +1440,7 @@
     renderMaterials();
     renderGoals();
     renderFarm();
+    renderCatalog();
     renderSuggest();
   }
 
@@ -1616,6 +1688,38 @@
         mr: 0, status: '想要', note: '速成推荐', updatedAt: Date.now()
       });
       save(); renderWeapons(); renderStats(); renderSuggest(); renderFarm();
+      toast('已加入清单');
+    });
+
+    /* 图鉴 */
+    var catSearchEl = $('#catSearch');
+    if (catSearchEl) catSearchEl.addEventListener('input', function () { catQuery = catSearchEl.value; renderCatalog(); });
+    $('#catTypeFilters').addEventListener('click', function (e) {
+      var b = e.target.closest('.seg-btn');
+      if (!b) return;
+      catType = b.dataset.type;
+      $$('#catTypeFilters .seg-btn').forEach(function (x) { x.classList.toggle('active', x === b); });
+      renderCatalog();
+    });
+    $('#catStatusFilters').addEventListener('click', function (e) {
+      var b = e.target.closest('.seg-btn');
+      if (!b) return;
+      catStatus = b.dataset.status;
+      $$('#catStatusFilters .seg-btn').forEach(function (x) { x.classList.toggle('active', x === b); });
+      renderCatalog();
+    });
+    $('#catGrid').addEventListener('click', function (e) {
+      var card = e.target.closest('.cat-card');
+      if (card) showCatDetail(card.dataset.name);
+    });
+    $('#catDetail').addEventListener('click', function (e) {
+      var b = e.target.closest('#catWant');
+      if (!b) return;
+      var nm = b.dataset.name;
+      if (state.weapons.some(function (w) { return w.name === nm; })) { toast('已经在清单里了'); return; }
+      state.weapons.unshift({ id: uid(), name: nm, category: '未分类', mr: 0, status: '想要', note: '图鉴', updatedAt: Date.now() });
+      save(); renderWeapons(); renderStats(); renderCatalog(); renderSuggest();
+      showCatDetail(nm);
       toast('已加入清单');
     });
 
