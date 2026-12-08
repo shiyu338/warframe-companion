@@ -98,11 +98,26 @@
     }
   }
 
+  function normalizeState(obj) {
+    var next = clone(DEFAULT_STATE);
+    if (obj && typeof obj === 'object') {
+      if (obj.profile) Object.assign(next.profile, obj.profile);
+      if (obj.settings) Object.assign(next.settings, obj.settings);
+      if (obj.meta) Object.assign(next.meta, obj.meta);
+      if (obj.sync) Object.assign(next.sync, obj.sync);
+      ['weapons', 'materials', 'goals', 'chat'].forEach(function (k) {
+        if (Array.isArray(obj[k])) next[k] = obj[k];
+      });
+    }
+    return next;
+  }
+
   function saveLocal() {
     if (state.chat.length > MAX_CHAT) state.chat = state.chat.slice(-MAX_CHAT);
     pruneImages();
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
     catch (e) { toast('保存失败：浏览器存储可能已满'); }
+    pushLocalData();
   }
 
   function save() {
@@ -349,9 +364,9 @@
     order.forEach(function (st) {
       var arr = state.weapons.filter(function (w) { return w.status === st; });
       if (!arr.length) return;
-      parts.push('**' + st + '**\n' + arr.map(function (w) {
+      parts.push('**' + st + '**\n' + arr.slice(0, 40).map(function (w) {
         return '- ' + w.name + (w.mr ? '（需 MR' + w.mr + '）' : '') + (w.note ? '：' + w.note : '');
-      }).join('\n'));
+      }).join('\n') + (arr.length > 40 ? '\n- …等 ' + arr.length + ' 件' : ''));
     });
     var leveled = state.weapons.filter(function (w) { return w.status === '已水'; }).length;
     return '**你的武器清单**\n\n' + parts.join('\n\n') + '\n\n已水 ' + leveled + ' 把。';
@@ -1129,14 +1144,8 @@
       return false;
     }
     var keepSync = state.sync;
-    var next = clone(DEFAULT_STATE);
-    if (remote.profile) Object.assign(next.profile, remote.profile);
-    if (remote.settings) Object.assign(next.settings, remote.settings);
-    if (remote.meta) Object.assign(next.meta, remote.meta);
+    var next = normalizeState(remote);
     next.sync = keepSync;
-    ['weapons', 'materials', 'goals', 'chat'].forEach(function (k) {
-      if (Array.isArray(remote[k])) next[k] = remote[k];
-    });
     state = next;
     saveLocal();
     renderAll();
@@ -1191,6 +1200,54 @@
     } else {
       setSyncStatus('未开启云同步');
     }
+  }
+
+  /* ---------------- 本地文件存储（配合本地 server.js） ---------------- */
+
+  var localMode = false;
+  var localSaveTimer = null;
+
+  function setStoreBadge(on) {
+    var el = $('#storeBadge');
+    if (el) el.hidden = !on;
+  }
+
+  async function initLocalStore() {
+    try {
+      var res = await fetch('api/ping', { cache: 'no-store' });
+      if (!res.ok) return;
+      localMode = true;
+      setStoreBadge(true);
+      var r2 = await fetch('api/data', { cache: 'no-store' });
+      if (r2.ok) {
+        var data = await r2.json();
+        var at = (data && data.meta && data.meta.updatedAt) || 0;
+        if (at > (state.meta.updatedAt || 0)) {
+          var keepSync = state.sync;
+          state = normalizeState(data);
+          state.sync = keepSync;
+          saveLocal();
+          renderAll();
+          syncSettingsInputs();
+          if (aiToggle) aiToggle.checked = !!state.settings.useAI;
+        }
+      } else {
+        pushLocalData();
+      }
+      setSyncStatus('本地模式：数据保存在 data.json（云端同步可继续用）');
+    } catch (e) { /* 线上模式 */ }
+  }
+
+  function pushLocalData() {
+    if (!localMode) return;
+    clearTimeout(localSaveTimer);
+    localSaveTimer = setTimeout(function () {
+      fetch('api/data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(state)
+      }).catch(function () { /* 忽略写入失败 */ });
+    }, 800);
   }
 
   /* ---------------- 渲染全部 ---------------- */
@@ -1501,6 +1558,7 @@
     initRiven();
     renderAll();
     initSync();
+    initLocalStore();
   }
 
   if (document.readyState === 'loading') {
