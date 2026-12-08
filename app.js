@@ -1434,6 +1434,50 @@
     box.hidden = false;
   }
 
+  /* 掌握进度条：分母来自 WF_PROGRESS（游戏内总数），分子按清单统计 */
+  function renderProgress() {
+    var box = $('#progressCard');
+    if (!box) return;
+    var P = window.WF_PROGRESS;
+    if (!P || !Array.isArray(P.rows)) { box.hidden = true; return; }
+
+    var idx = catalogIndex();
+    var rows = P.rows;
+    var counts = rows.map(function () { return 0; });
+
+    state.weapons.forEach(function (w) {
+      if (w.status !== '已水') return;
+      var e = findCatalogFor(w, idx);
+      var t = e ? e.type : (w.category || '未分类');
+      var s = e ? (e.sub || '') : '';
+      if (t === '空战') t = '载具';
+      rows.forEach(function (r, i) {
+        var m = r.match || {};
+        if (m.type && t !== m.type) return;
+        if (m.sub && s !== m.sub) return;
+        if (m.subIn && m.subIn.indexOf(s) < 0) return;
+        counts[i]++;
+      });
+    });
+
+    var doneAll = 0, totalAll = 0, html = '';
+    rows.forEach(function (r, i) {
+      var done = Math.min(counts[i], r.total);
+      doneAll += done;
+      totalAll += r.total;
+      var pct = r.total ? Math.round(done / r.total * 100) : 0;
+      html += '<div class="prog-row">' +
+        '<div class="prog-top"><span>' + esc(r.label) + '</span><span>' + done + ' / ' + r.total + ' · ' + pct + '%</span></div>' +
+        '<div class="prog-bar"><i style="width:' + pct + '%"></i></div>' +
+        '</div>';
+    });
+    var tp = totalAll ? Math.round(doneAll / totalAll * 100) : 0;
+    box.innerHTML = '<h2>掌握进度</h2>' +
+      '<div class="prog-head">总计 ' + doneAll + ' / ' + totalAll + ' · ' + tp + '%　<span style="color:var(--muted);font-weight:400">（分母为游戏内总数，分子按你的清单统计）</span></div>' +
+      html;
+    box.hidden = false;
+  }
+
   function renderSuggest() {
     var el = $('#suggest');
     if (!el) return;
@@ -1448,6 +1492,7 @@
     if (!tips.length) tips.push('<div class="sg">目前没有明显缺口，继续按计划推图就行。</div>');
     el.innerHTML = tips.join('');
     renderFarm();
+    renderProgress();
   }
 
   /* ---------------- 设置 / 备份 ---------------- */
