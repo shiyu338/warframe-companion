@@ -1250,7 +1250,50 @@
       (it.mats ? '<div class="cat-detail-row">材料：<b>' + esc(it.mats) + '</b></div>' : '') +
       (it.note ? '<div class="cat-detail-row">备注：' + esc(it.note) + '</div>' : '') +
       (!it.where && !it.mats ? '<div class="cat-detail-row">这件还没录获取途径，告诉我名字我可以补进图鉴数据。</div>' : '') +
-      (it.status === '未掌握' ? '<div class="btn-row" style="margin-top:8px"><button class="mini-btn" id="catWant" data-name="' + esc(it.name) + '" type="button">标记为想要</button></div>' : '');
+      '<div class="cat-detail-row" style="margin-top:10px">手动修正状态：</div>' +
+      '<div class="btn-row">' +
+      '<button class="mini-btn" data-cat-set="已掌握" data-name="' + esc(it.name) + '" data-en="' + esc(it.en || '') + '" type="button">已掌握（水满）</button>' +
+      '<button class="mini-btn" data-cat-set="已制造" data-name="' + esc(it.name) + '" data-en="' + esc(it.en || '') + '" type="button">已拥有（没水满）</button>' +
+      '<button class="mini-btn" data-cat-set="想要" data-name="' + esc(it.name) + '" data-en="' + esc(it.en || '') + '" type="button">未掌握 / 想要</button>' +
+      (it.owned ? '<button class="mini-btn danger" data-cat-set="remove" data-name="' + esc(it.name) + '" type="button">从清单移除</button>' : '') +
+      '</div>';
+  }
+
+  /* 图鉴里手动改状态：写回武器清单（未掌握 = 想要） */
+  function setCatalogStatus(name, en, act) {
+    var map = { '已掌握': '已水', '已制造': '在造', '想要': '想要' };
+    var w = null;
+    for (var i = 0; i < state.weapons.length; i++) {
+      if (state.weapons[i].name === name) { w = state.weapons[i]; break; }
+    }
+    if (!w && en) {
+      var k = normEn(en);
+      for (var j = 0; j < state.weapons.length; j++) {
+        if (state.weapons[j].en && normEn(state.weapons[j].en) === k) { w = state.weapons[j]; break; }
+      }
+    }
+    if (act === 'remove') {
+      if (!w) { toast('这件本来就不在清单里'); return; }
+      state.weapons = state.weapons.filter(function (x) { return x !== w; });
+      save(); renderWeapons(); renderStats(); renderCatalog(); renderSuggest();
+      showCatDetail(name);
+      toast('已从清单移除');
+      return;
+    }
+    var st = map[act];
+    if (!st) return;
+    if (w) {
+      w.status = st;
+      w.updatedAt = Date.now();
+    } else {
+      state.weapons.unshift({
+        id: uid(), name: name, en: en || '', category: '未分类', mr: 0,
+        status: st, note: '图鉴手动', updatedAt: Date.now()
+      });
+    }
+    save(); renderWeapons(); renderStats(); renderCatalog(); renderSuggest();
+    showCatDetail(name);
+    toast('已标记为「' + act + '」');
   }
 
   /* 模块化装备（增幅器/天工/组件枪/滑板），数据来自 window.WF_MODULAR */
@@ -1919,14 +1962,9 @@
       if (card) showCatDetail(card.dataset.name);
     });
     $('#catDetail').addEventListener('click', function (e) {
-      var b = e.target.closest('#catWant');
+      var b = e.target.closest('[data-cat-set]');
       if (!b) return;
-      var nm = b.dataset.name;
-      if (state.weapons.some(function (w) { return w.name === nm; })) { toast('已经在清单里了'); return; }
-      state.weapons.unshift({ id: uid(), name: nm, category: '未分类', mr: 0, status: '想要', note: '图鉴', updatedAt: Date.now() });
-      save(); renderWeapons(); renderStats(); renderCatalog(); renderSuggest();
-      showCatDetail(nm);
-      toast('已加入清单');
+      setCatalogStatus(b.dataset.name, b.dataset.en || '', b.dataset.catSet);
     });
 
     /* 设置 / 备份 */

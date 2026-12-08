@@ -106,12 +106,13 @@ window.WF_MODULAR = {
     },
     {
       id: "kdrive", name: "滑板",
-      desc: "板身 × 机鼻 × 喷口 × 反应器 组合（只有板身给精通经验）。感染滑板部件来自魔胎之境竞赛，常规部件待补。",
+      desc: "板身 × 机鼻 × 喷口 × 反应器 组合，只有板身给精通经验。目前只列魔胎之境感染滑板部件，Ventkids 常规部件待补。",
       slots: ["板身", "机鼻", "喷口", "反应器"],
       items: [
         {name: "Feverspine", en: "Feverspine", slot: "板身", where: "魔胎之境 · 祖母竞赛", mission: "Dead Drop 竞赛奖励", mats: "", note: "感染滑板，国服名待核"},
         {name: "Gristlebuck", en: "Gristlebuck", slot: "反应器", where: "魔胎之境 · 祖母竞赛", mission: "Muck and Mire 竞赛奖励", mats: "", note: "感染滑板，国服名待核"},
-        {name: "Steeba", en: "Steeba", slot: "喷口", where: "魔胎之境 · 祖母竞赛", mission: "Pride Before a Fall 竞赛奖励", mats: "", note: "感染滑板，国服名待核"}
+        {name: "Steeba", en: "Steeba", slot: "喷口", where: "魔胎之境 · 祖母竞赛", mission: "Pride Before a Fall 竞赛奖励", mats: "", note: "感染滑板，国服名待核"},
+        {name: "Nodulite", en: "Nodulite", slot: "机鼻", where: "魔胎之境 · 祖母竞赛", mission: "Exocrine Flow 竞赛奖励", mats: "", note: "感染滑板，国服名待核"}
       ]
     }
   ]
