@@ -1043,24 +1043,73 @@
 
   var catType = 'all', catStatus = 'all', catQuery = '';
 
+  /* catalog.js 由 Mac 端脚本生成，这里只做兼容读取：
+   * 支持 {version, generatedAt, source, items:[...]}、{extra:[...]}、裸数组
+   * 条目字段：{ name, en, type, where, mission, mats, note }
+   */
+  function catalogSource() {
+    var c = window.WF_CATALOG;
+    if (!c) return [];
+    if (Array.isArray(c)) return c;
+    if (Array.isArray(c.items)) return c.items;
+    if (Array.isArray(c.extra)) return c.extra;
+    return [];
+  }
+
+  function catalogMeta() {
+    var c = window.WF_CATALOG || {};
+    return { version: c.version || '', generatedAt: c.generatedAt || '', source: c.source || '' };
+  }
+
+  /* 国服叫「圣装X」，图鉴数据叫「X Prime」；统一成同一把钥匙做匹配 */
+  function normName(n) {
+    var s = String(n || '').replace(/\s+/g, '').replace(/[·・]/g, '').replace(/鐮/g, '镰').toLowerCase();
+    if (s.indexOf('圣装') === 0) s = s.slice(2) + 'prime';
+    return s;
+  }
+
+  /* 用图鉴数据把用户清单里「未分类」的装备补上类型（只补空值，不覆盖手动分类） */
+  function syncCategoriesFromCatalog() {
+    if (!window.WF_CATALOG) return 0;
+    var map = {};
+    catalogSource().forEach(function (e) {
+      if (e && e.name && e.type) { map[e.name] = e.type; map[normName(e.name)] = e.type; }
+    });
+    var changed = 0;
+    state.weapons.forEach(function (w) {
+      if (!w.category || w.category === '未分类') {
+        var t = map[w.name] || map[normName(w.name)];
+        if (t) { w.category = t; changed++; }
+      }
+    });
+    if (changed) saveLocal();
+    return changed;
+  }
+
   function catalogList() {
     var list = [];
+    var byNorm = {};
     state.weapons.forEach(function (w) {
       var st = w.status === '已水' ? '已掌握' : w.status === '在造' ? '已制造' : w.status === '已卖' ? '已掌握' : '未掌握';
-      list.push({ name: w.name, type: w.category || '未分类', status: st, where: '', mission: '', mats: '', note: w.note || '', owned: true });
+      var row = { name: w.name, en: '', type: w.category || '未分类', status: st, where: '', mission: '', mats: '', note: w.note || '', owned: true };
+      list.push(row);
+      byNorm[normName(w.name)] = row;
     });
-    var extra = (window.WF_CATALOG && window.WF_CATALOG.extra) || [];
-    extra.forEach(function (e) {
-      var hit = null;
-      for (var i = 0; i < list.length; i++) { if (list[i].name === e.name) { hit = list[i]; break; } }
+    catalogSource().forEach(function (e) {
+      if (!e || !e.name) return;
+      var hit = byNorm[normName(e.name)] || null;
       if (hit) {
-        hit.where = e.where || '';
-        hit.mission = e.mission || '';
-        hit.mats = e.mats || '';
+        hit.en = e.en || hit.en;
+        hit.where = e.where || hit.where;
+        hit.mission = e.mission || hit.mission;
+        hit.mats = e.mats || hit.mats;
+        if (!hit.type || hit.type === '未分类') hit.type = e.type || '未分类';
         if (!hit.note) hit.note = e.note || '';
         return;
       }
-      list.push({ name: e.name, type: e.type, status: '未掌握', where: e.where || '', mission: e.mission || '', mats: e.mats || '', note: e.note || '', owned: false });
+      var row = { name: e.name, en: e.en || '', type: e.type || '未分类', status: '未掌握', where: e.where || '', mission: e.mission || '', mats: e.mats || '', note: e.note || '', owned: false };
+      list.push(row);
+      byNorm[normName(e.name)] = row;
     });
     return list;
   }
@@ -1073,15 +1122,19 @@
     var items = all.filter(function (it) {
       if (catType !== 'all' && it.type !== catType) return false;
       if (catStatus !== 'all' && it.status !== catStatus) return false;
-      if (q && it.name.toLowerCase().indexOf(q) < 0) return false;
+      if (q && it.name.toLowerCase().indexOf(q) < 0 && String(it.en || '').toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
     var cnt = $('#catCount');
     if (cnt) {
       var owned = all.filter(function (x) { return x.status === '已掌握'; }).length;
       var made = all.filter(function (x) { return x.status === '已制造'; }).length;
+      var meta = catalogMeta();
+      var metaTxt = (meta.version || meta.generatedAt)
+        ? '　数据：' + (meta.version ? 'v' + meta.version : '') + (meta.generatedAt ? ' · ' + String(meta.generatedAt).slice(0, 10) : '') + (meta.source ? ' · ' + meta.source : '')
+        : '';
       cnt.textContent = '共 ' + all.length + ' 件 · 已掌握 ' + owned + ' · 已制造 ' + made +
-        ' · 未掌握 ' + (all.length - owned - made) + '（当前筛选 ' + items.length + ' 件）';
+        ' · 未掌握 ' + (all.length - owned - made) + '（当前筛选 ' + items.length + ' 件）' + metaTxt;
     }
     if (!items.length) {
       grid.innerHTML = '<div class="cat-empty">图鉴里没有「' + esc(catQuery || '这个筛选') + '」。<br>' +
@@ -1098,10 +1151,11 @@
       });
       return;
     }
-    grid.innerHTML = items.slice(0, 600).map(function (it) {
+    grid.innerHTML = items.slice(0, 4000).map(function (it) {
       var cls = it.status === '已掌握' ? 'ok' : it.status === '已制造' ? 'build' : 'want';
       return '<div class="cat-card" data-name="' + esc(it.name) + '">' +
         '<div class="cat-name">' + esc(it.name) + '</div>' +
+        (it.en ? '<div class="cat-en">' + esc(it.en) + '</div>' : '') +
         '<div class="cat-meta"><span class="badge ' + cls + '">' + it.status + '</span>' +
         (it.type && it.type !== '未分类' ? '<span class="badge">' + esc(it.type) + '</span>' : '') +
         '</div></div>';
@@ -1118,6 +1172,7 @@
     box.hidden = false;
     box.innerHTML = '<h3>' + esc(it.name) + ' <span class="badge ' + cls + '">' + it.status + '</span></h3>' +
       '<div class="cat-detail-row">类型：<b>' + esc(it.type || '未分类') + '</b></div>' +
+      (it.en ? '<div class="cat-detail-row">英文名：<b>' + esc(it.en) + '</b></div>' : '') +
       (it.where ? '<div class="cat-detail-row">获取：<b>' + esc(it.where) + (it.mission ? ' · ' + esc(it.mission) : '') + '</b></div>' : '') +
       (it.mats ? '<div class="cat-detail-row">材料：<b>' + esc(it.mats) + '</b></div>' : '') +
       (it.note ? '<div class="cat-detail-row">备注：' + esc(it.note) + '</div>' : '') +
@@ -1449,6 +1504,7 @@
 
   /* ---------------- 渲染全部 ---------------- */
   function renderAll() {
+    syncCategoriesFromCatalog();
     renderStats();
     renderChat();
     renderWeapons();

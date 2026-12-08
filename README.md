@@ -53,6 +53,16 @@
 - 页面右上角出现「本地」小标签就说明走的是本地文件存储
 - 云同步（Gist）和本地文件可以同时用，等于双保险
 
+## 图鉴数据：双机协作
+
+`data/catalog.js` 由 **Mac 端**的 CSV + 生成脚本产出，PC 端**只读不改**。
+
+- 字段契约：见 [data/CATALOG_CONTRACT.md](data/CATALOG_CONTRACT.md)
+- 条目字段：`{ name, en, type, where, mission, mats, note }`
+- 同步：Mac `git push` → PC `git pull`，图鉴页会显示 `v版本 · 日期 · 来源`
+
+PC 端只负责 UI 与功能（截图、紫卡、分类、同步、图鉴展示），字段结构要改先改契约。
+
 ## 云同步（电脑 ↔ 手机）
 
 网页默认只存在本机浏览器（localStorage），换设备看不到。要让电脑和手机共享，用 **GitHub Gist**：
