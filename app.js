@@ -1091,11 +1091,11 @@
    *   同伴 = 库狛 + 库娃（+ 感染宠）
    */
   function gameType(t, sub) {
-    if (t === '同伴') return '机器';                       // 守护 / 守护武器
-    if (t === '宠物') {
-      if (sub === '库狛' || sub === '库娃' || sub === '感染宠') return '同伴';
-      return '机器';                                        // 恐鸟 / 猎犬
-    }
+    // 先按二级分类判定，保证重复调用结果不变（幂等）
+    if (sub === '库狛' || sub === '库娃' || sub === '感染宠') return '同伴';
+    if (sub === '恐鸟' || sub === '猎犬') return '机器';
+    if (t === '同伴') return '机器';   // 图鉴原始值：守护 / 守护武器
+    if (t === '宠物') return '机器';
     return t;
   }
 
