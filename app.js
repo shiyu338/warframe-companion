@@ -933,7 +933,7 @@
 
   /* ---------------- 武器 ---------------- */
 
-  var CATS = ['战甲', '主武器', '副武器', '近战', '载具', '增幅器', '宠物', '同伴', '未分类'];
+  var CATS = ['战甲', '主武器', '副武器', '近战', '载具', '增幅器', '机器', '同伴', '未分类'];
   var weaponFilter = 'all';
   var weaponCat = 'all';
 
@@ -1086,6 +1086,19 @@
    * 图鉴数据里叫「空战」，这里统一成「载具」 */
   var TYPE_ALIAS = { '空战': '载具' };
 
+  /* 游戏里的「机器 / 同伴」分法：
+   *   机器 = 守护 + 守护武器 + 恐鸟 + 猎犬
+   *   同伴 = 库狛 + 库娃（+ 感染宠）
+   */
+  function gameType(t, sub) {
+    if (t === '同伴') return '机器';                       // 守护 / 守护武器
+    if (t === '宠物') {
+      if (sub === '库狛' || sub === '库娃' || sub === '感染宠') return '同伴';
+      return '机器';                                        // 恐鸟 / 猎犬
+    }
+    return t;
+  }
+
   var MOD_TYPE = { amp: '增幅器', zaw: '近战', kitgun: '副武器', kdrive: '载具' };
   var MOD_SUB = { amp: '增幅器', zaw: '天工造武', kitgun: '组件枪', kdrive: '悬浮板' };
 
@@ -1115,6 +1128,7 @@
       if (n) out.name = n;
       if (out.sub === '殁世机甲') out.type = '载具';   // 游戏里殁世机甲在「载具」栏
       if (TYPE_ALIAS[out.type]) out.type = TYPE_ALIAS[out.type];
+      out.type = gameType(out.type, out.sub);
       return out;
     }
 
@@ -1803,11 +1817,16 @@
   }
 
   /* ---------------- 渲染全部 ---------------- */
-  /* 旧分类迁移：空战 → 载具（跟游戏里的「载具」栏对齐） */
+  /* 旧分类迁移：空战→载具、守护/守护武器→机器、库狛/库娃→同伴、恐鸟/猎犬→机器 */
   function migrateCategories() {
+    var idx = catalogIndex();
     var changed = 0;
     state.weapons.forEach(function (w) {
-      if (w.category === '空战') { w.category = '载具'; changed++; }
+      var e = findCatalogFor(w, idx);
+      var t = e ? e.type : (w.category || '未分类');
+      var sub = e ? (e.sub || '') : '';
+      var nt = gameType(t, sub);
+      if (nt && nt !== w.category) { w.category = nt; changed++; }
     });
     if (changed) saveLocal();
     return changed;
